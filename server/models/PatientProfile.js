@@ -20,13 +20,52 @@ const emergencyContactSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const medicalMetricSchema = new mongoose.Schema(
+  {
+    value: { type: String, default: null },
+    normalRange: { type: String, default: null },
+    status: { type: String, enum: ["low", "normal", "high"], default: null }
+  },
+  { _id: false }
+);
+
+const bloodPressureSchema = new mongoose.Schema(
+  {
+    value: { type: String, default: null },
+    status: { type: String, default: null }
+  },
+  { _id: false }
+);
+
+const reportHistorySchema = new mongoose.Schema(
+  {
+    fileName: { type: String, required: true },
+    uploadedAt: { type: Date, default: Date.now },
+    summary: { type: String, default: null },
+    extractedData: {
+      hemoglobin: medicalMetricSchema,
+      bloodPressure: bloodPressureSchema,
+      bloodSugar: medicalMetricSchema,
+      cholesterol: medicalMetricSchema,
+      keyFindings: { type: [String], default: [] }
+    }
+  },
+  { _id: false }
+);
+
 const patientProfileSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
+      userId: {
+    type: String,
+    required: true,
+    unique: true,
+    index: true
+  },
+    /** Opaque token for public / emergency QR links (no auth). */
+    publicToken: {
+      type: String,
       unique: true,
+      sparse: true,
       index: true
     },
     bloodGroup: {
@@ -52,6 +91,19 @@ const patientProfileSchema = new mongoose.Schema(
     },
     emergencyContacts: {
       type: [emergencyContactSchema],
+      default: []
+    },
+    medicalData: {
+      hemoglobin: medicalMetricSchema,
+      bloodPressure: bloodPressureSchema,
+      bloodSugar: medicalMetricSchema,
+      cholesterol: medicalMetricSchema,
+      keyFindings: { type: [String], default: [] },
+      lastReportSummary: { type: String, default: null },
+      lastUpdated: { type: Date, default: null }
+    },
+    reports: {
+      type: [reportHistorySchema],
       default: []
     }
   },

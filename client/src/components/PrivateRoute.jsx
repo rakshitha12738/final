@@ -5,7 +5,16 @@ export const PrivateRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div className="card">Loading...</div>;
+    return (
+      <div className="auth-page">
+        <div className="card form-card loading-card" aria-busy="true">
+          <div className="skeleton skeleton-title" />
+          <div className="skeleton skeleton-line" />
+          <div className="skeleton skeleton-line short" />
+          <p className="sr-only">Loading session</p>
+        </div>
+      </div>
+    );
   }
 
   if (!isAuthenticated) {

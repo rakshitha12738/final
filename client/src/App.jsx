@@ -4,6 +4,7 @@ import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { ProfileSetup } from "./pages/ProfileSetup.jsx";
 import { ProfileEdit } from "./pages/ProfileEdit.jsx";
+import { PublicProfilePage } from "./pages/PublicProfilePage.jsx";
 import { PrivateRoute } from "./components/PrivateRoute.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
@@ -15,31 +16,37 @@ export default function App() {
       <header className="navbar">
         <div className="navbar-left">
           <Link to="/" className="brand">
-            Auth App
+            <span className="brand-mark" aria-hidden="true" />
+            <span className="brand-text">
+              <span className="brand-name">LiveQR</span>
+              <span className="brand-tagline">Health profile</span>
+            </span>
           </Link>
         </div>
-        <nav className="navbar-right">
+        <nav className="navbar-right" aria-label="Main">
           {isAuthenticated ? (
             <>
-              <span className="welcome">Hi, {user?.name}</span>
-              <button className="btn-secondary" onClick={logout}>
-                Logout
+              <span className="welcome">
+                <span className="welcome-name">{user?.name}</span>
+              </span>
+              <button type="button" className="btn-nav-logout" onClick={logout}>
+                Log out
               </button>
             </>
           ) : (
             <>
               <Link to="/login" className="nav-link">
-                Login
+                Sign in
               </Link>
-              <Link to="/register" className="nav-link">
-                Register
+              <Link to="/register" className="btn-nav-cta">
+                Create account
               </Link>
             </>
           )}
         </nav>
       </header>
 
-      <main className="container">
+      <main className="main">
         <Routes>
           <Route
             path="/"
@@ -49,6 +56,7 @@ export default function App() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/p/:token" element={<PublicProfilePage />} />
           <Route
             path="/dashboard"
             element={
@@ -76,7 +84,10 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
+
+      <footer className="site-footer">
+        <p>LiveQR — keep your emergency medical info accurate and easy to share.</p>
+      </footer>
     </div>
   );
 }
-

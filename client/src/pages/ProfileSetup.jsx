@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate } from "react-router-dom";
-import { api } from "../api/axios.js";
+import api from "../api/axios.js";
 import { TagInput } from "../components/TagInput.jsx";
 import { MedTable } from "../components/MedTable.jsx";
-
+import { MedicalReportSummary } from "../components/MedicalReportSummary.jsx";
+import { UploadMedicalReport } from "../components/UploadMedicalReport.jsx";
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 const emptyProfile = {
@@ -18,13 +19,27 @@ const emptyProfile = {
 
 const StepPills = ({ current, total }) => {
   const pct = Math.round((current / total) * 100);
+  const labels = ["Basics", "Health tags", "Medications", "Contacts"];
   return (
     <div className="wizard-top">
       <div className="wizard-meta">
         <div className="wizard-title">Profile setup</div>
         <div className="wizard-sub">Step {current} of {total}</div>
       </div>
-      <div className="progress">
+      <div className="step-dots" role="list">
+        {Array.from({ length: total }, (_, i) => (
+          <span
+            key={i}
+            role="listitem"
+            className={`step-dot ${i + 1 === current ? "active" : ""} ${i + 1 < current ? "done" : ""}`}
+            title={labels[i]}
+          >
+            <span className="step-dot-num">{i + 1}</span>
+            <span className="step-dot-label">{labels[i]}</span>
+          </span>
+        ))}
+      </div>
+      <div className="progress" aria-hidden="true">
         <div className="progress-bar" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -40,6 +55,8 @@ export const ProfileSetup = ({ mode = "setup" }) => {
   const [step, setStep] = useState(1);
   const [serverError, setServerError] = useState("");
   const [loading, setLoading] = useState(isEdit);
+  const [medicalData, setMedicalData] = useState(null);
+  const [reports, setReports] = useState([]);
 
   const {
     register,
@@ -102,10 +119,20 @@ export const ProfileSetup = ({ mode = "setup" }) => {
         setServerError(message);
         setLoading(false);
       });
+
+    // Load medical data if in edit mode
+    api
+      .get("/medical-report/data")
+      .then((res) => {
+        setMedicalData(res.data.medicalData);
+        setReports(res.data.reports);
+      })
+      .catch((err) => {
+        console.error("Failed to load medical data", err);
+      });
   }, [isEdit, setValue]);
 
   const next = async () => {
-    console.log("Moving from step:", step); //  debug
     setServerError("");
   
     const ok =
@@ -160,14 +187,32 @@ export const ProfileSetup = ({ mode = "setup" }) => {
   };
 
   if (loading) {
-    return <div className="card">Loading profile...</div>;
+    return (
+      <div className="profile-flow">
+        <div className="card wizard">
+          <div className="skeleton skeleton-title" />
+          <div className="skeleton skeleton-line" />
+          <div className="skeleton skeleton-line short" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="card wizard">
-      <StepPills current={step} total={totalSteps} />
+    <div className="profile-flow">
+      <div className="card wizard">
+        <StepPills current={step} total={totalSteps} />
 
-      <h1>{isEdit ? "Edit profile" : "Set up your profile"}</h1>
+        <h1 className="wizard-heading">{isEdit ? "Edit profile" : "Set up your profile"}</h1>
+
+        {isEdit && (
+          <MedicalReportUpload
+            onSuccess={(data) => {
+              setMedicalData(data.profile?.medicalData);
+              setReports(data.profile?.reports || []);
+            }}
+          />
+        )}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         {step === 1 && (
@@ -213,7 +258,7 @@ export const ProfileSetup = ({ mode = "setup" }) => {
                     shouldValidate: true
                   })
                 }
-                placeholder="Type a allergy and press Enter"
+                placeholder="Type an allergy and press Enter"
               />
             <TagInput
             label="Chronic conditions"
@@ -284,6 +329,13 @@ export const ProfileSetup = ({ mode = "setup" }) => {
           )}
         </div>
       </form>
+      </div>
+
+      {isEdit && (
+        <div className="card medical-data-card">
+          <MedicalDataDisplay medicalData={medicalData} reports={reports} />
+        </div>
+      )}
     </div>
   );
 };
