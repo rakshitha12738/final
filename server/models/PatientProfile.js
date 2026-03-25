@@ -40,15 +40,9 @@ const bloodPressureSchema = new mongoose.Schema(
 const reportHistorySchema = new mongoose.Schema(
   {
     fileName: { type: String, required: true },
+    fileUrl: { type: String, required: true },
     uploadedAt: { type: Date, default: Date.now },
-    summary: { type: String, default: null },
-    extractedData: {
-      hemoglobin: medicalMetricSchema,
-      bloodPressure: bloodPressureSchema,
-      bloodSugar: medicalMetricSchema,
-      cholesterol: medicalMetricSchema,
-      keyFindings: { type: [String], default: [] }
-    }
+    fileSize: { type: Number, default: 0 }
   },
   { _id: false }
 );

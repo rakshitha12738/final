@@ -23,5 +23,3 @@ api.interceptors.request.use((config) => {
 export default api;
 
 export { api };
-
-4

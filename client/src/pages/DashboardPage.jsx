@@ -5,7 +5,7 @@ import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { ProfileQrCard } from "../components/ProfileQrCard.jsx";
 import { UploadMedicalReport } from "../components/UploadMedicalReport.jsx";
-import { MedicalReportSummary } from "../components/MedicalReportSummary.jsx";
+import { MedicalReportsDisplay } from "../components/MedicalReportsDisplay.jsx";
 
 
 export const DashboardPage = () => {
@@ -15,7 +15,7 @@ export const DashboardPage = () => {
   const [patientProfile, setPatientProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [aiSummary, setAiSummary] = useState(null);
+  const [reportKey, setReportKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,13 +69,13 @@ export const DashboardPage = () => {
 
   const hasProfile = Boolean(patientProfile);
 
+  const handleUploadSuccess = () => {
+    // Trigger a refresh of the reports display by changing the key
+    setReportKey((prev) => prev + 1);
+  };
+
   return (
     <div className="dashboard">
-      <section className="card dashboard-card">
-        <h2>Upload Medical Report</h2>
-        <UploadMedicalReport onSummary={setAiSummary} />
-      </section>
-      <MedicalReportSummary summary={aiSummary} />
       <div className="dashboard-hero">
         <p className="eyebrow">Welcome back</p>
         <h1 className="dashboard-title">{user?.name || "Account"}</h1>
@@ -89,6 +89,16 @@ export const DashboardPage = () => {
           )}
         </p>
       </div>
+
+      <section className="card dashboard-card">
+        <h2>Medical Reports</h2>
+        <p className="section-description">Upload and manage your medical reports (PDF files). Store up to 3 reports.</p>
+        <UploadMedicalReport onUploadSuccess={handleUploadSuccess} />
+      </section>
+
+      <section className="card dashboard-card">
+        <MedicalReportsDisplay key={reportKey} onReportsLoaded={() => {}} />
+      </section>
 
       {!hasProfile ? (
         <section className="card dashboard-card dashboard-card--cta" aria-labelledby="setup-heading">

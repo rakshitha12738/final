@@ -1256,6 +1256,356 @@ select:focus {
   color: #9f2d47;
 }
 
+/* Medical Report Upload Styles */
+.upload-medical-report {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.file-input {
+  padding: 0.75rem;
+  border: 2px dashed var(--accent);
+  border-radius: 0.65rem;
+  background: var(--lavender-50);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all 0.3s ease;
+}
+
+.file-input:hover {
+  border-color: var(--accent-2);
+  background: var(--mint-50);
+}
+
+.file-selected {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--mint-50);
+  border-left: 3px solid var(--accent-2);
+  font-size: 0.9rem;
+  color: var(--text);
+  border-radius: 0.35rem;
+}
+
+.upload-btn {
+  padding: 0.85rem 1.5rem;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: var(--font);
+}
+
+.upload-btn:hover:not(:disabled) {
+  background: var(--accent-ink);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.upload-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error-message {
+  padding: 0.85rem 1rem;
+  background: var(--danger-bg);
+  border: 1px solid rgba(224, 122, 138, 0.35);
+  border-radius: 0.65rem;
+  color: #9f2d47;
+  font-size: 0.9rem;
+}
+
+.success-message {
+  padding: 0.85rem 1rem;
+  background: var(--mint-50);
+  border: 1px solid rgba(126, 200, 193, 0.35);
+  border-radius: 0.65rem;
+  color: #047857;
+  font-size: 0.9rem;
+}
+
+.upload-info {
+  margin: 0;
+  padding: 0.75rem;
+  background: var(--sky-50);
+  border-radius: 0.65rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-left: 3px solid #0ea5e9;
+}
+
+/* Report Summary Card */
+.report-summary-card {
+  background: linear-gradient(135deg, var(--lavender-50) 0%, var(--mint-50) 100%);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.85rem;
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.report-summary-card h4 {
+  margin: 0 0 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+.summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.summary-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+  .summary-header {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+.patient-info,
+.vital-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.patient-info p,
+.vital-info p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.patient-info strong,
+.vital-info strong {
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+.vitals-section,
+.findings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vitals-section h5,
+.findings-section h5 {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+.vitals-list,
+.findings-list {
+  margin: 0;
+  padding-left: 1.5rem;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vitals-list li,
+.findings-list li {
+  font-size: 0.9rem;
+  color: var(--text);
+  position: relative;
+  padding-left: 1.25rem;
+}
+
+.vitals-list li::before {
+  content: "→";
+  position: absolute;
+  left: 0;
+  color: var(--accent-2);
+  font-weight: 700;
+}
+
+.findings-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #10b981;
+  font-weight: 700;
+}
+
+.findings-list li strong {
+  color: var(--accent-ink);
+}
+
+.clear-summary-btn {
+  margin-top: 1rem;
+  padding: 0.65rem 1.25rem;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent-ink);
+  transition: all 0.3s ease;
+  font-family: var(--font);
+}
+
+.clear-summary-btn:hover {
+  background: var(--border-strong);
+  color: var(--text);
+}
+
+/* Medical Reports Display */
+.medical-reports-display {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.medical-reports-display h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+
+.reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.report-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  transition: all 0.3s ease;
+}
+
+.report-item:hover {
+  background: var(--lavender-50);
+  border-color: var(--accent);
+}
+
+.report-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.report-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.report-name:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+}
+
+.report-meta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.report-size::before {
+  content: "📦 ";
+}
+
+.report-date::before {
+  content: "📅 ";
+}
+
+.delete-btn {
+  padding: 0.6rem 1rem;
+  background: var(--danger-bg);
+  border: 1px solid rgba(224, 122, 138, 0.35);
+  border-radius: 0.5rem;
+  color: #9f2d47;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: var(--font);
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+}
+
+.delete-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.no-reports {
+  margin: 1rem 0 0;
+  padding: 1.5rem;
+  background: var(--lavender-50);
+  border-radius: 0.65rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.reports-info {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--sky-50);
+  border-radius: 0.65rem;
+  border-left: 3px solid #0ea5e9;
+}
+
+.info-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
 .alert-success {
   background: var(--mint-50);
   border: 1px solid rgba(167, 232, 201, 0.45);

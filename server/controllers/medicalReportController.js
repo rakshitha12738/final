@@ -1,8 +1,6 @@
 import fs from "fs";
 import path from "path";
 import { PatientProfile } from "../models/PatientProfile.js";
-import { extractTextFromPDF } from "../services/pdfParser.js";
-import { analyzeMedicalReport } from "../services/geminiService.js";
 
 const UPLOAD_DIR = path.resolve("uploads/reports");
 
@@ -12,207 +10,192 @@ if (!fs.existsSync(UPLOAD_DIR)) {
 }
 
 /**
- * Upload and process a medical report PDF
- * POST /api/medical-report/upload
+ * Upload a medical report PDF
+ * POST /api/reports/upload
  */
 export const uploadMedicalReport = async (req, res) => {
   try {
-    // Validate file upload
     if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
+      return res.status(400).json({ success: false, message: "No file uploaded" });
     }
 
-    const userId = "demo-user";
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const userId = req.user.id;
     const file = req.file;
 
     // Validate file type
     if (file.mimetype !== "application/pdf") {
       fs.unlinkSync(file.path);
-      return res.status(400).json({ message: "Only PDF files are allowed" });
+      return res.status(400).json({ success: false, message: "Only PDF files are allowed" });
     }
 
     // Validate file size (10MB max)
-    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+    const MAX_FILE_SIZE = 10 * 1024 * 1024;
     if (file.size > MAX_FILE_SIZE) {
       fs.unlinkSync(file.path);
-      return res.status(400).json({ message: "File size exceeds 10MB limit" });
+      return res.status(400).json({ success: false, message: "File size exceeds 10MB limit" });
     }
 
-    console.log(`Processing medical report for user ${userId}: ${file.filename}`);
-
-    // Step 1: Extract text from PDF
-    const reportText = await extractTextFromPDF(file.path);
-
-    if (!reportText || reportText.trim().length === 0) {
-      fs.unlinkSync(file.path);
-      return res.status(400).json({ message: "PDF contains no extractable text" });
-    }
-
-    // Step 2: Analyze with Gemini
-    const extractedData = await analyzeMedicalReport(reportText);
-
-    // Step 3: Validate Gemini response
-    if (!extractedData || typeof extractedData !== "object") {
-      fs.unlinkSync(file.path);
-      return res.status(500).json({ message: "Failed to parse Gemini response" });
-    }
-
-    // Step 4: Update user profile with extracted data
+    // Get user profile
     const profile = await PatientProfile.findOne({ userId });
 
     if (!profile) {
       fs.unlinkSync(file.path);
-      return res.status(404).json({ message: "Patient profile not found" });
+      return res.status(404).json({ success: false, message: "Patient profile not found" });
     }
 
-    // Build updated medical data
-    const updatedMedicalData = {
-      ...(profile.medicalData || {}),
-      lastUpdated: new Date()
-    };
-
-    // Update individual fields if values exist
-    if (extractedData.hemoglobin?.value) {
-      updatedMedicalData.hemoglobin = {
-        value: extractedData.hemoglobin.value,
-        normalRange: extractedData.hemoglobin.normal_range || null,
-        status: extractedData.hemoglobin.status || null
-      };
+    // Check if user has reached 3 file limit
+    if (profile.reports && profile.reports.length >= 3) {
+      fs.unlinkSync(file.path);
+      return res.status(400).json({ 
+        success: false, 
+        message: "You have reached the maximum of 3 medical reports. Please delete an old report before uploading a new one." 
+      });
     }
 
-    if (extractedData.blood_pressure?.value) {
-      updatedMedicalData.bloodPressure = {
-        value: extractedData.blood_pressure.value,
-        status: extractedData.blood_pressure.status || null
-      };
-    }
+    // Generate unique file name
+    const uniqueFileName = `${Date.now()}_${file.originalname}`;
+    const finalPath = path.join(UPLOAD_DIR, uniqueFileName);
 
-    if (extractedData.blood_sugar?.value) {
-      updatedMedicalData.bloodSugar = {
-        value: extractedData.blood_sugar.value,
-        normalRange: extractedData.blood_sugar.normal_range || null,
-        status: extractedData.blood_sugar.status || null
-      };
-    }
+    // Move file to final location
+    fs.renameSync(file.path, finalPath);
 
-    if (extractedData.cholesterol?.value) {
-      updatedMedicalData.cholesterol = {
-        value: extractedData.cholesterol.value,
-        normalRange: extractedData.cholesterol.normal_range || null,
-        status: extractedData.cholesterol.status || null
-      };
-    }
-
-    if (extractedData.key_findings && Array.isArray(extractedData.key_findings)) {
-      updatedMedicalData.keyFindings = extractedData.key_findings.filter(
-        (finding) => finding && typeof finding === "string"
-      );
-    }
-
-    if (extractedData.summary) {
-      updatedMedicalData.lastReportSummary = extractedData.summary;
-    }
-
-    // Add to report history
+    // Create report record
     const reportRecord = {
       fileName: file.originalname,
+      fileUrl: `/uploads/reports/${uniqueFileName}`,
       uploadedAt: new Date(),
-      summary: extractedData.summary || null,
-      extractedData
+      fileSize: file.size
     };
 
+    // Initialize reports array if it doesn't exist
     if (!profile.reports) {
       profile.reports = [];
     }
+
+    // Add new report
     profile.reports.push(reportRecord);
 
-    // Keep only last 10 reports
-    if (profile.reports.length > 10) {
-      profile.reports = profile.reports.slice(-10);
-    }
-
-    // Update profile
-    profile.medicalData = updatedMedicalData;
+    // Save profile
     await profile.save();
 
-    // Step 5: Return response
     res.status(200).json({
       success: true,
-      message: "Medical report processed successfully",
-      extractedData,
-      profile: profile.toJSON()
+      message: "Medical report uploaded successfully",
+      report: reportRecord
     });
   } catch (error) {
     console.error("Medical report upload error:", error);
 
     // Clean up uploaded file on error
     if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
+      try {
+        fs.unlinkSync(req.file.path);
+      } catch (e) {
+        console.error("Failed to delete file:", e);
+      }
     }
 
     res.status(500).json({
-      message: error.message || "Failed to process medical report"
+      success: false,
+      message: error.message || "Failed to upload medical report"
     });
   }
 };
 
 /**
- * Get medical data for the current user
- * GET /api/medical-report/data
+ * Get all medical reports for the current user
+ * GET /api/reports
  */
-export const getMedicalData = async (req, res) => {
+export const getMedicalReports = async (req, res) => {
   try {
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
     const userId = req.user.id;
     const profile = await PatientProfile.findOne({ userId });
 
     if (!profile) {
-      return res.status(404).json({ message: "Patient profile not found" });
+      return res.status(404).json({ success: false, message: "Patient profile not found" });
     }
 
-    res.json({
+    res.status(200).json({
       success: true,
-      medicalData: profile.medicalData || null,
-      reports: profile.reports || []
+      reports: profile.reports || [],
+      count: (profile.reports || []).length,
+      maxReports: 3
     });
   } catch (error) {
-    console.error("Get medical data error:", error);
-    res.status(500).json({ message: "Failed to retrieve medical data" });
+    console.error("Get medical reports error:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message || "Failed to retrieve medical reports" 
+    });
   }
 };
 
 /**
- * Delete a specific report from history
- * DELETE /api/medical-report/:reportIndex
+ * Delete a specific medical report
+ * DELETE /api/reports/:reportIndex
  */
-export const deleteReport = async (req, res) => {
+export const deleteMedicalReport = async (req, res) => {
   try {
-    const userId = "demo-user";
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ success: false, message: "User not authenticated" });
+    }
+
+    const userId = req.user.id;
     const { reportIndex } = req.params;
 
-    let profile = await PatientProfile.findOne({ userId });
+    // Validate reportIndex
+    if (!reportIndex || isNaN(parseInt(reportIndex))) {
+      return res.status(400).json({ success: false, message: "Invalid report index" });
+    }
+
+    const profile = await PatientProfile.findOne({ userId });
 
     if (!profile) {
-    profile = new PatientProfile({
-        userId,
-        medicalData: {},
-        reports: []
-    });
+      return res.status(404).json({ success: false, message: "Patient profile not found" });
     }
 
     if (!profile.reports || reportIndex >= profile.reports.length || reportIndex < 0) {
-      return res.status(400).json({ message: "Invalid report index" });
+      return res.status(400).json({ success: false, message: "Invalid report index" });
     }
 
+    // Get the file path to delete from disk
+    const reportToDelete = profile.reports[reportIndex];
+    const fileNameToDelete = reportToDelete.fileUrl.split('/').pop();
+    const filePath = path.join(UPLOAD_DIR, fileNameToDelete);
+
+    // Delete file from disk if it exists
+    if (fs.existsSync(filePath)) {
+      try {
+        fs.unlinkSync(filePath);
+      } catch (e) {
+        console.error("Failed to delete file from disk:", e);
+        // Continue even if file deletion fails
+      }
+    }
+
+    // Remove from database
     profile.reports.splice(reportIndex, 1);
     await profile.save();
 
-    res.json({
+    res.status(200).json({
       success: true,
-      message: "Report deleted successfully",
-      reports: profile.reports
+      message: "Medical report deleted successfully",
+      reports: profile.reports,
+      count: profile.reports.length
     });
   } catch (error) {
-    console.error("Delete report error:", error);
-    res.status(500).json({ message: "Failed to delete report" });
+    console.error("Delete medical report error:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message || "Failed to delete medical report" 
+    });
   }
 };

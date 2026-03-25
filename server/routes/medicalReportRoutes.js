@@ -1,5 +1,6 @@
 import express from "express";
-import { uploadMedicalReport } from "../controllers/medicalReportController.js";
+import { uploadMedicalReport, getMedicalReports, deleteMedicalReport } from "../controllers/medicalReportController.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
 import multer from "multer";
 
 const router = express.Router();
@@ -14,6 +15,8 @@ const upload = multer({
   dest: "uploads/reports/"
 });
 
-router.post("/upload", upload.single("report"), uploadMedicalReport);
+router.post("/upload", authMiddleware, upload.single("report"), uploadMedicalReport);
+router.get("/", authMiddleware, getMedicalReports);
+router.delete("/:reportIndex", authMiddleware, deleteMedicalReport);
 
 export default router;
